@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Файловое хранилище</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --light: #ecf0f1;
+            --dark: #1a252f;
+            --gray: #95a5a6;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --border: #bdc3c7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #f8f9fa;
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid var(--primary);
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--gray);
+            margin-top: 5px;
+        }
+
+        
+        .upload-section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .files-section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 1.4rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+       
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            background: #fafafa;
+        }
+
+        .drop-zone:hover {
+            border-color: var(--accent);
+            background: #f0f8ff;
+        }
+
+        .drop-zone.dragover {
+            border-color: var(--accent);
+            background: #e3f2fd;
+            transform: scale(1.02);
+        }
+
+        .drop-zone-content {
+            color: var(--gray);
+        }
+
+        .drop-zone-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+       
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            background: var(--primary);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            margin: 10px 0;
+        }
+
+        .file-label:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .upload-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+
+        .upload-btn:hover {
+            background: #219a52;
+            transform: translateY(-2px);
+        }
+
+        .upload-btn:disabled {
+            background: var(--gray);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+       
+        .filters {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-label {
+            font-weight: 500;
+            color: var(--primary);
+            min-width: 80px;
+        }
+
+        .filter-select, .filter-input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: white;
+            color: var(--primary);
+        }
+
+        
+        .files-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .file-card {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            background: white;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .file-card:hover {
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .file-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            display: block;
+            text-align: center;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .file-info {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: white;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+            flex: 1;
+        }
+
+        .action-btn:hover {
+            background: #f8f9fa;
+            border-color: var(--accent);
+        }
+
+        .action-btn.delete {
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .action-btn.delete:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .action-btn.download {
+            color: var(--success);
+            border-color: var(--success);
+        }
+
+        .action-btn.download:hover {
+            background: var(--success);
+            color: white;
+        }
+
+      
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+            opacity: 0.5;
+        }
+
+       
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+       
+        @media (max-width: 768px) {
+            .files-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .filter-group {
+                justify-content: space-between;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Локальное файловое хранилище</h1>
+            <p class="subtitle">Загружайте, храните и управляйте файлами прямо в браузере</p>
+        </header>
+
+        
+        <section class="upload-section">
+            <h2 class="section-title">Загрузка файлов</h2>
+            
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-content">
+                    <span class="drop-zone-icon">📁</span>
+                    <p>Перетащите файлы сюда или</p>
+                    <label class="file-label">
+                        <input type="file" class="file-input" id="fileInput" multiple>
+                        📎 Выбрать файлы
+                    </label>
+                </div>
+            </div>
+            
+            <div class="file-list-preview" id="fileListPreview"></div>
+            
+            <button class="upload-btn" id="uploadBtn" disabled>Загрузить файлы</button>
+        </section>
+
+       
+        <section class="files-section">
+            <h2 class="section-title">Мои файлы</h2>
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <span class="filter-label">Тип:</span>
+                    <select class="filter-select" id="typeFilter">
+                        <option value="all">Все типы</option>
+                        <option value="image">Изображения</option>
+                        <option value="text">Текстовые</option>
+                        <option value="audio">Аудио</option>
+                        <option value="video">Видео</option>
+                        <option value="application">Документы</option>
+                        <option value="other">Другие</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <span class="filter-label">Размер:</span>
+                    <select class="filter-select" id="sizeFilter">
+                        <option value="all">Все размеры</option>
+                        <option value="small">Малые (&lt; 1MB)</option>
+                        <option value="medium">Средние (1-10MB)</option>
+                        <option value="large">Большие (&gt; 10MB)</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <button class="action-btn" id="clearFilters">Сбросить фильтры</button>
+                    <button class="action-btn delete" id="clearAll">Удалить все</button>
+                </div>
+            </div>
+            
+            <div class="files-grid" id="filesGrid">
+               
+            </div>
+            
+            <div class="stats" id="stats">
+                <span>Файлов: <strong>0</strong></span>
+                <span>Общий размер: <strong>0 MB</strong></span>
+                <span>Свободно: <strong>~5 MB</strong></span>
+            </div>
+        </section>
+    </div>
+
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        class FileStorage {
+            constructor() {
+                this.files = new Map();
+                this.maxSize = 5 * 1024 * 1024; 
+                this.currentTypeFilter = 'all';
+                this.currentSizeFilter = 'all';
+                
+                this.initializeElements();
+                this.loadFromStorage();
+                this.setupEventListeners();
+                this.updateDisplay();
+            }
+            
+            initializeElements() {
+                this.dropZone = document.getElementById('dropZone');
+                this.fileInput = document.getElementById('fileInput');
+                this.uploadBtn = document.getElementById('uploadBtn');
+                this.fileListPreview = document.getElementById('fileListPreview');
+                this.filesGrid = document.getElementById('filesGrid');
+                this.stats = document.getElementById('stats');
+                this.notification = document.getElementById('notification');
+                this.typeFilter = document.getElementById('typeFilter');
+                this.sizeFilter = document.getElementById('sizeFilter');
+                this.clearFilters = document.getElementById('clearFilters');
+                this.clearAll = document.getElementById('clearAll');
+            }
+            
+            setupEventListeners() {
+            
+                this.dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    this.dropZone.classList.add('dragover');
+                });
+                
+                this.dropZone.addEventListener('dragleave', () => {
+                    this.dropZone.classList.remove('dragover');
+                });
+                
+                this.dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    this.dropZone.classList.remove('dragover');
+                    this.handleFiles(e.dataTransfer.files);
+                });
+                
+    
+                this.fileInput.addEventListener('change', (e) => {
+                    this.handleFiles(e.target.files);
+                });
+                
+               
+                this.uploadBtn.addEventListener('click', () => {
+                    this.uploadFiles();
+                });
+                
+            
+                this.typeFilter.addEventListener('change', (e) => {
+                    this.currentTypeFilter = e.target.value;
+                    this.updateDisplay();
+                });
+                
+                this.sizeFilter.addEventListener('change', (e) => {
+                    this.currentSizeFilter = e.target.value;
+                    this.updateDisplay();
+                });
+                
+                this.clearFilters.addEventListener('click', () => {
+                    this.typeFilter.value = 'all';
+                    this.sizeFilter.value = 'all';
+                    this.currentTypeFilter = 'all';
+                    this.currentSizeFilter = 'all';
+                    this.updateDisplay();
+                });
+                
+                this.clearAll.addEventListener('click', () => {
+                    if (confirm('Вы уверены, что хотите удалить все файлы?')) {
+                        this.files.clear();
+                        this.saveToStorage();
+                        this.updateDisplay();
+                        this.showNotification('Все файлы удалены', 'success');
+                    }
+                });
+            }
+            
+            handleFiles(fileList) {
+                this.fileListPreview.innerHTML = '';
+                this.pendingFiles = [];
+                
+                for (let file of fileList) {
+                    this.pendingFiles.push(file);
+                    this.addFileToPreview(file);
+                }
+                
+                this.uploadBtn.disabled = this.pendingFiles.length === 0;
+            }
+            
+            addFileToPreview(file) {
+                const div = document.createElement('div');
+                div.className = 'file-info';
+                div.innerHTML = `
+                    📄 ${file.name} (${this.formatFileSize(file.size)})
+                `;
+                this.fileListPreview.appendChild(div);
+            }
+            
+            uploadFiles() {
+                if (!this.pendingFiles || this.pendingFiles.length === 0) return;
+                
+                let totalSize = this.getTotalSize();
+                
+                for (let file of this.pendingFiles) {
+                    if (totalSize + file.size > this.maxSize) {
+                        this.showNotification('Превышен лимит хранилища (5MB)', 'error');
+                        return;
+                    }
+                    
+                    this.readFile(file);
+                }
+                
+                this.pendingFiles = [];
+                this.fileListPreview.innerHTML = '';
+                this.uploadBtn.disabled = true;
+                this.showNotification('Файлы успешно загружены', 'success');
+            }
+            
+            readFile(file) {
+                const reader = new FileReader();
+                
+                reader.onloadstart = () => {
+                    console.log(`Начало чтения: ${file.name}`);
+                };
+                
+                reader.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        const percent = (e.loaded / e.total) * 100;
+                        console.log(`Прогресс: ${percent.toFixed(1)}%`);
+                    }
+                };
+                
+                reader.onload = (e) => {
+                    const fileData = {
+                        name: file.name,
+                        type: file.type,
+                        size: file.size,
+                        data: e.target.result,
+                        uploaded: new Date().toISOString()
+                    };
+                    
+                    this.files.set(file.name, fileData);
+                    this.saveToStorage();
+                    this.updateDisplay();
+                };
+                
+                reader.onerror = () => {
+                    this.showNotification(`Ошибка чтения файла: ${file.name}`, 'error');
+                };
+                
+                reader.onabort = () => {
+                    console.log(`Чтение прервано: ${file.name}`);
+                };
+                
+                if (file.type.startsWith('image/')) {
+                    reader.readAsDataURL(file);
+                } else if (file.type.startsWith('text/')) {
+                    reader.readAsText(file, 'UTF-8');
+                } else {
+                    reader.readAsArrayBuffer(file);
+                }
+            }
+            
+            saveToStorage() {
+                const filesArray = Array.from(this.files.entries());
+                try {
+                    localStorage.setItem('fileStorage', JSON.stringify(filesArray));
+                } catch (e) {
+                    this.showNotification('Ошибка сохранения в localStorage', 'error');
+                }
+            }
+            
+            loadFromStorage() {
+                try {
+                    const stored = localStorage.getItem('fileStorage');
+                    if (stored) {
+                        const filesArray = JSON.parse(stored);
+                        this.files = new Map(filesArray);
+                    }
+                } catch (e) {
+                    this.showNotification('Ошибка загрузки из localStorage', 'error');
+                }
+            }
+            
+            updateDisplay() {
+                this.filesGrid.innerHTML = '';
+                
+                if (this.files.size === 0) {
+                    this.filesGrid.innerHTML = `
+                        <div class="empty-state">
+                            <span class="empty-icon">📁</span>
+                            <p>Файлы не найдены</p>
+                            <p>Перетащите файлы в зону загрузки или выберите их</p>
+                        </div>
+                    `;
+                    this.updateStats();
+                    return;
+                }
+                
+                let displayedCount = 0;
+                let totalSize = 0;
+                
+                for (let [name, file] of this.files) {
+                    
+                    if (!this.passesFilters(file)) continue;
+                    
+                    displayedCount++;
+                    totalSize += file.size;
+                    
+                    const card = this.createFileCard(file);
+                    this.filesGrid.appendChild(card);
+                }
+                
+                if (displayedCount === 0) {
+                    this.filesGrid.innerHTML = `
+                        <div class="empty-state">
+                            <span class="empty-icon">🔍</span>
+                            <p>Файлы не найдены по текущим фильтрам</p>
+                        </div>
+                    `;
+                }
+                
+                this.updateStats(displayedCount, totalSize);
+            }
+            
+            passesFilters(file) {
+               
+                if (this.currentTypeFilter !== 'all') {
+                    const fileType = this.getFileCategory(file.type);
+                    if (fileType !== this.currentTypeFilter) return false;
+                }
+                
+                
+                if (this.currentSizeFilter !== 'all') {
+                    const sizeMB = file.size / (1024 * 1024);
+                    switch (this.currentSizeFilter) {
+                        case 'small':
+                            if (sizeMB >= 1) return false;
+                            break;
+                        case 'medium':
+                            if (sizeMB < 1 || sizeMB > 10) return false;
+                            break;
+                        case 'large':
+                            if (sizeMB <= 10) return false;
+                            break;
+                    }
+                }
+                
+                return true;
+            }
+            
+            getFileCategory(mimeType) {
+                if (mimeType.startsWith('image/')) return 'image';
+                if (mimeType.startsWith('text/')) return 'text';
+                if (mimeType.startsWith('audio/')) return 'audio';
+                if (mimeType.startsWith('video/')) return 'video';
+                if (mimeType.startsWith('application/')) return 'application';
+                return 'other';
+            }
+            
+            createFileCard(file) {
+                const card = document.createElement('div');
+                card.className = 'file-card';
+                
+                const icon = this.getFileIcon(file.type);
+                const category = this.getFileCategory(file.type);
+                const uploadDate = new Date(file.uploaded).toLocaleDateString();
+                
+                card.innerHTML = `
+                    <span class="file-icon">${icon}</span>
+                    <div class="file-name" title="${file.name}">${file.name}</div>
+                    <div class="file-info">Тип: ${file.type || 'Неизвестно'}</div>
+                    <div class="file-info">Категория: ${this.getCategoryName(category)}</div>
+                    <div class="file-info">Размер: <span class="file-size">${this.formatFileSize(file.size)}</span></div>
+                    <div class="file-info">Загружен: ${uploadDate}</div>
+                    <div class="file-actions">
+                        <button class="action-btn download" data-name="${file.name}">Скачать</button>
+                        <button class="action-btn delete" data-name="${file.name}">Удалить</button>
+                    </div>
+                `;
+                
+                // Обработчики действий
+                card.querySelector('.download').addEventListener('click', (e) => {
+                    this.downloadFile(file.name);
+                });
+                
+                card.querySelector('.delete').addEventListener('click', (e) => {
+                    this.deleteFile(file.name);
+                });
+                
+                return card;
+            }
+            
+            getFileIcon(mimeType) {
+                const category = this.getFileCategory(mimeType);
+                switch (category) {
+                    case 'image': return '🖼️';
+                    case 'text': return '📄';
+                    case 'audio': return '🎵';
+                    case 'video': return '🎬';
+                    case 'application': return '📋';
+                    default: return '📁';
+                }
+            }
+            
+            getCategoryName(category) {
+                const names = {
+                    'image': 'Изображение',
+                    'text': 'Текст',
+                    'audio': 'Аудио',
+                    'video': 'Видео',
+                    'application': 'Документ',
+                    'other': 'Другое'
+                };
+                return names[category] || 'Неизвестно';
+            }
+            
+            downloadFile(fileName) {
+                const file = this.files.get(fileName);
+                if (!file) return;
+                
+                let blob;
+                if (typeof file.data === 'string') {
+                    // Data URL или текст
+                    if (file.data.startsWith('data:')) {
+                        // Data URL
+                        const response = fetch(file.data);
+                        response.then(res => res.blob()).then(blobData => {
+                            this.createDownloadLink(blobData, fileName);
+                        });
+                        return;
+                    } else {
+                        // Текст
+                        blob = new Blob([file.data], { type: file.type });
+                    }
+                } else {
+                    // ArrayBuffer
+                    const arrayBuffer = new Uint8Array(file.data);
+                    blob = new Blob([arrayBuffer], { type: file.type });
+                }
+                
+                this.createDownloadLink(blob, fileName);
+            }
+            
+            createDownloadLink(blob, fileName) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+            
+            deleteFile(fileName) {
+                if (confirm(`Удалить файл "${fileName}"?`)) {
+                    this.files.delete(fileName);
+                    this.saveToStorage();
+                    this.updateDisplay();
+                    this.showNotification('Файл удален', 'success');
+                }
+            }
+            
+            updateStats(displayedCount = 0, displayedSize = 0) {
+                const totalCount = this.files.size;
+                const totalSize = this.getTotalSize();
+                const freeSpace = this.maxSize - totalSize;
+                
+                this.stats.innerHTML = `
+                    <span>Файлов: <strong>${displayedCount}/${totalCount}</strong></span>
+                    <span>Общий размер: <strong>${this.formatFileSize(displayedSize)}</strong></span>
+                    <span>Свободно: <strong>${this.formatFileSize(freeSpace)}</strong></span>
+                `;
+            }
+            
+            getTotalSize() {
+                let total = 0;
+                for (let file of this.files.values()) {
+                    total += file.size;
+                }
+                return total;
+            }
+            
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+            
+            showNotification(message, type = 'success') {
+                this.notification.textContent = message;
+                this.notification.className = `notification ${type} show`;
+                
+                setTimeout(() => {
+                    this.notification.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new FileStorage();
+        });
+    </script>
+</body>
+</html>
